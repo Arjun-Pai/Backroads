@@ -21,6 +21,24 @@
 //   - No save/load existed. localStorage persistence added below.
 
 (function () {
+  // ────────────────────────────────────────────────
+  // CRITICAL: create the shared state object FIRST,
+  // before any other script's DOMContentLoaded runs.
+  // ────────────────────────────────────────────────
+  window.gameState = {
+    cash: 1500,
+    fuelLevel: 75,
+    currentCarId: 'beater',
+    ownedCarIds: ['beater'],
+    position: { x: 0, y: 0, z: 0 },
+    speed: 0,
+    unlockedCities: ['Pinecrest', 'Riverton', 'Redvale', 'Harbor Point'],
+    isRefueling: false,
+    canAccelerate: true,
+    gasStations: [],          // filled later by world.js / initWorldExtras
+    player: { x: 0, y: 0, currentCheckpoint: 0 }
+  };
+
   const CITY_ANCHORS = [
     { x: -900, z: -300, name: 'Pinecrest' },
     { x: 0, z: 0, name: 'Riverton' },
@@ -45,7 +63,8 @@
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return;
       const data = JSON.parse(raw);
-      window.gameState = Object.assign({}, window.gameState, data);
+      // Merge saved data into the already-created gameState
+      Object.assign(window.gameState, data);
     } catch (e) {
       console.warn('[integration] could not load save', e);
     }
@@ -155,8 +174,6 @@
     } else if (race.state === 'racing') {
       raceHudEls.style.display = 'block';
       raceHudEls.style.fontSize = '18px';
-      const place = race.standings.filter(s => !s.isPlayer).length +
-        (race.standings.some(s => s.isPlayer) ? 0 : 1);
       raceHudEls.textContent = `Checkpoint ${window.gameState.player.currentCheckpoint} — hold on`;
     } else if (race.state === 'finished') {
       raceHudEls.style.display = 'block';
@@ -215,6 +232,11 @@
     const world = window.initWorld(CITY_ANCHORS);
     const extras = window.initWorldExtras(world.scene, world.cities, world.roadPath);
 
+    // world extras usually publish gas stations — keep gameState in sync
+    if (extras && Array.isArray(extras.gasStations)) {
+      window.gameState.gasStations = extras.gasStations;
+    }
+
     window.gameState.unlockedCities = window.gameState.unlockedCities || CITY_ANCHORS.map(c => c.name);
     window.gameState.player = { x: 0, y: 0, currentCheckpoint: 0 };
 
@@ -231,18 +253,17 @@
     requestAnimationFrame(frame);
   }
 
-  let prevTime = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     if (!running) return;
 
     const dt = window.BackroadsWorld.WORLD.clock.getDelta();
 
-    window.update(dt);           // game-core: physics + camera + render
-    syncGameState();              // bridge position/speed/player into gameState
-    window.BackroadsGarage.update(dt); // fuel drain / refuel prompt
-    EventSystem.update(dt);       // traffic + race state machine
-    updateRaceProgress();         // player checkpoint detection
+    window.update(dt);                    // game-core: physics + camera + render
+    syncGameState();                      // bridge position/speed/player into gameState
+    window.BackroadsGarage.update(dt);    // fuel drain / refuel prompt
+    EventSystem.update(dt);               // traffic + race state machine
+    updateRaceProgress();                 // player checkpoint detection
 
     syncTrafficMeshes();
     syncRacerMeshes();
@@ -285,7 +306,7 @@
 
   // ── Wire up menu buttons + keyboard ──────────────────────────
   document.addEventListener('DOMContentLoaded', () => {
-    loadSave();
+    loadSave();   // now safely merges into the already-existing gameState
 
     const menu = document.getElementById('menu');
     const settingsPanel = buildSettingsPanel();
