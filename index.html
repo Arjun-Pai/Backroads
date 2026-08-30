@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>Backroads</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #0b0d10; font-family: Inter, system-ui, sans-serif; }
+    #game { position: fixed; inset: 0; }
+    #game canvas { display: block; width: 100%; height: 100%; }
+    #menu {
+      position: fixed; inset: 0; display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 35%, rgba(45,61,67,.15), rgba(5,7,9,.86));
+      color: white; z-index: 50;
+    }
+    .panel {
+      width: min(420px, calc(100vw - 40px)); padding: 36px;
+      border: 1px solid rgba(255,255,255,.12); border-radius: 24px;
+      background: rgba(12,15,18,.78); backdrop-filter: blur(16px);
+      box-shadow: 0 24px 80px rgba(0,0,0,.45);
+    }
+    h1 { margin: 0 0 5px; font-size: 52px; letter-spacing: -3px; }
+    p { color: #aeb7bd; margin: 0 0 28px; }
+    button {
+      display: block; width: 100%; margin: 10px 0; padding: 15px 18px;
+      border: 0; border-radius: 13px; background: #242b31; color: #fff;
+      font-size: 17px; font-weight: 700; cursor: pointer;
+    }
+    button:hover { background: #323b43; }
+    button.primary { background: #e8b64b; color: #111; }
+    button.primary:hover { background: #f2c664; }
+  </style>
+</head>
+<body>
+  <div id="game"></div>
+
+  <canvas id="minimap" width="220" height="220"></canvas>
+
+  <div id="menu">
+    <div class="panel">
+      <h1>Backroads</h1>
+      <p>Drive between cities, chase live races, keep the tank full, buy better cars.</p>
+      <button class="primary" id="play">Play</button>
+      <button id="garage">Garage</button>
+      <button id="settings">Settings</button>
+    </div>
+  </div>
+
+  <!-- Three.js -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.min.js"></script>
+
+  <!-- Each AI's file, load-ordered so later files can rely on earlier globals -->
+  <script src="game-core.js"></script>   <!-- ChatGPT: engine / physics / roads -->
+  <script src="world.js"></script>       <!-- Copilot: buildings / gas stations / map data -->
+  <script src="minimap.js"></script>     <!-- bottom-center minimap renderer -->
+  <script src="garage.js"></script>      <!-- Grok: car catalog / HUD / fuel -->
+  <script src="events.js"></script>      <!-- Gemini: traffic / live race events -->
+  <script src="integration.js"></script> <!-- Claude: wires it all together -->
+</body>
+</html>
